@@ -1,0 +1,353 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #06060c;
+  --surface: rgba(16, 16, 28, 0.85);
+  --border: rgba(255,255,255,0.06);
+  --text: #e8e8f0;
+  --text-dim: #5a5a72;
+  --accent: #4de8cc;
+  --accent2: #e86c4d;
+  --accent-dim: rgba(77, 232, 204, 0.12);
+  --accent2-dim: rgba(232, 108, 77, 0.12);
+  --font: 'Manrope', sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --radius: 10px;
+  --glass: saturate(1.8) blur(20px);
+}
+
+html, body, #root {
+  width: 100%; min-height: 100%;
+  background: var(--bg); color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+body { overflow-x: hidden; }
+canvas { display: block; touch-action: none; }
+
+/* ══════════════════════════════════════
+   LOADING
+   ══════════════════════════════════════ */
+.loading-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 18px;
+  transition: opacity 1s ease, visibility 1s ease;
+}
+.loading-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.loading-bar-track {
+  width: 160px; height: 3px; border-radius: 2px;
+  background: var(--border); overflow: hidden;
+}
+.loading-bar-fill {
+  height: 100%; width: 30%; border-radius: 2px;
+  background: var(--accent);
+  animation: loadSlide 1.2s ease infinite;
+}
+@keyframes loadSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(500%); } }
+.loading-text {
+  font-family: var(--mono); font-size: 11px;
+  color: var(--text-dim); letter-spacing: 0.15em; text-transform: uppercase;
+}
+
+/* ══════════════════════════════════════
+   PROGRESS BAR
+   ══════════════════════════════════════ */
+.progress-bar {
+  position: fixed; top: 0; left: 0;
+  width: 0%; height: 3px;
+  background: var(--accent); z-index: 300;
+}
+
+/* ══════════════════════════════════════
+   NAV
+   ══════════════════════════════════════ */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px 28px;
+  pointer-events: none;
+  mix-blend-mode: difference;
+}
+.nav > * { pointer-events: auto; }
+.nav-logo {
+  font-size: 15px; font-weight: 800;
+  letter-spacing: 0.08em; color: white;
+}
+.accent-dot { color: var(--accent); }
+.nav-links { display: flex; gap: 8px; }
+.nav-btn.pill {
+  padding: 8px 16px; border-radius: 50px;
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(0,0,0,0.4); color: rgba(255,255,255,0.6);
+  backdrop-filter: blur(12px); cursor: pointer;
+  transition: all 0.2s ease;
+}
+.nav-btn.pill:hover { color: white; border-color: rgba(255,255,255,0.2); }
+.nav-btn.pill.active { color: var(--accent); border-color: rgba(77,232,204,0.3); }
+.nav-btn.pill.warm.active { color: var(--accent2); border-color: rgba(232,108,77,0.3); }
+.nav-btn.pill.accent { color: var(--accent); }
+
+/* ══════════════════════════════════════
+   3D UI OVERLAYS (model bar, info, minimap)
+   ══════════════════════════════════════ */
+.model-bar {
+  position: fixed; bottom: 20px; left: 50%;
+  transform: translateX(-50%); z-index: 90;
+  display: flex; gap: 6px; padding: 5px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; backdrop-filter: var(--glass);
+}
+.model-btn {
+  padding: 9px 16px; border-radius: 10px;
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  color: var(--text-dim); background: transparent;
+  border: 1px solid transparent; cursor: pointer;
+  transition: all 0.2s ease; white-space: nowrap;
+}
+.model-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+.model-btn.active { color: var(--accent); background: var(--accent-dim); border-color: rgba(77,232,204,0.2); }
+
+.info-card {
+  position: fixed; top: 70px; right: 24px; z-index: 90;
+  width: 230px; padding: 16px 18px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; backdrop-filter: var(--glass);
+  animation: fadeSlideIn 0.3s ease;
+}
+@keyframes fadeSlideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+.info-card h3 { font-size: 15px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.info-card p { font-size: 12px; line-height: 1.6; color: var(--text-dim); }
+.info-tag {
+  display: inline-block; margin-top: 10px; padding: 3px 10px;
+  font-family: var(--mono); font-size: 10px;
+  color: var(--accent); background: var(--accent-dim);
+  border-radius: 5px;
+}
+
+.minimap {
+  position: fixed; bottom: 70px; right: 24px; z-index: 85;
+  width: 130px; height: 130px; border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--border); background: rgba(6,6,12,0.9);
+}
+
+.screenshot-flash {
+  position: fixed; inset: 0; z-index: 150;
+  background: white; pointer-events: none;
+  animation: flash 0.4s ease forwards;
+}
+@keyframes flash { 0% { opacity: 0.7; } 100% { opacity: 0; } }
+
+/* ══════════════════════════════════════
+   SCROLL CONTENT LAYER
+   (sits on top of the fixed canvas)
+   ══════════════════════════════════════ */
+.scroll-content {
+  position: relative;
+  z-index: 5;
+  pointer-events: none; /* let clicks through to canvas by default */
+}
+.scroll-content section { pointer-events: auto; }
+
+/* ── 1. HERO ── */
+.hero-section {
+  position: relative;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  justify-content: center;
+  padding: 0 8vw;
+  background: linear-gradient(180deg, rgba(6,6,12,0.95) 0%, rgba(6,6,12,0.7) 70%, transparent 100%);
+  overflow: hidden;
+}
+.hero-content { position: relative; z-index: 2; }
+.hero-line {
+  font-family: var(--serif);
+  font-size: clamp(44px, 8.5vw, 120px);
+  font-weight: 400; line-height: 1.05;
+  letter-spacing: -0.03em; color: white;
+  overflow: hidden;
+}
+.hero-line .word {
+  display: inline-block;
+  transform: translateY(120%);
+  opacity: 0;
+}
+.hero-sub {
+  margin-top: 32px;
+  font-size: clamp(13px, 1.3vw, 17px);
+  line-height: 1.7; max-width: 440px;
+  color: var(--text-dim); font-weight: 400;
+  opacity: 0; transform: translateY(30px);
+}
+.hero-swirl {
+  position: absolute; top: -15%; right: -8%;
+  width: 55vw; height: 120vh;
+  pointer-events: none; z-index: 1; opacity: 0.6;
+}
+.hero-swirl svg { width: 100%; height: 100%; }
+.scroll-arrow {
+  position: absolute; bottom: 40px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  color: var(--text-dim); font-size: 20px;
+  animation: arrowBounce 2s ease infinite;
+}
+.scroll-arrow-text { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+@keyframes arrowBounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(8px); }
+}
+
+/* ── 2. DARK TRANSITION ── */
+.dark-transition {
+  position: relative; min-height: 150vh;
+  background: transparent; overflow: hidden;
+}
+.halo {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 65vmin; height: 65vmin; border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(255,100,100,0.12), rgba(255,200,100,0.08),
+    rgba(100,255,150,0.06), rgba(100,150,255,0.1),
+    rgba(200,100,255,0.08), rgba(255,100,100,0.12)
+  );
+  filter: blur(55px); opacity: 0; pointer-events: none;
+}
+
+/* ── 3. EXPLODING TEXT ── */
+.explode-section {
+  position: relative; min-height: 300vh;
+  background: transparent; overflow: hidden;
+}
+.explode-sticky {
+  position: sticky; top: 0; height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.explode-text {
+  position: absolute; text-align: center; white-space: nowrap;
+  pointer-events: none;
+}
+.explode-word {
+  display: inline-block;
+  font-family: var(--serif); font-style: italic;
+  font-size: clamp(32px, 6.5vw, 85px);
+  font-weight: 400; color: white;
+  letter-spacing: -0.02em; line-height: 1.2;
+  opacity: 0; will-change: transform, opacity;
+}
+
+/* ── 4. PARALLAX WORD STACK ── */
+.parallax-section {
+  position: relative; min-height: 250vh;
+  background: transparent; overflow: hidden;
+}
+.parallax-sticky {
+  position: sticky; top: 0; height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 1.5vh; overflow: hidden;
+}
+.parallax-line {
+  font-family: var(--font);
+  font-size: clamp(30px, 7.5vw, 110px);
+  font-weight: 800; text-transform: uppercase;
+  letter-spacing: -0.04em; color: white;
+  white-space: nowrap; will-change: transform; opacity: 0.85;
+}
+.parallax-line:nth-child(odd) {
+  color: rgba(255,255,255,0.1);
+  -webkit-text-stroke: 1px rgba(255,255,255,0.25);
+}
+
+/* ── 5. CHARACTER REVEAL ── */
+.reveal-section {
+  position: relative; min-height: 150vh;
+  background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 8vw;
+}
+.reveal-text {
+  font-family: var(--serif);
+  font-size: clamp(24px, 4.5vw, 64px);
+  font-weight: 400; line-height: 1.45;
+  text-align: center; max-width: 850px;
+  color: rgba(255,255,255,0.06);
+}
+.reveal-text .char { display: inline-block; transition: color 0.08s ease; }
+.reveal-text .char.active { color: rgba(255,255,255,0.92); }
+.reveal-text .space { display: inline; width: 0.3em; }
+
+/* ── 6. HORIZONTAL SCROLL ── */
+.horizontal-section {
+  position: relative; min-height: 200vh;
+  background: transparent; overflow: hidden;
+}
+.horizontal-sticky {
+  position: sticky; top: 0; height: 100vh;
+  display: flex; align-items: center; overflow: hidden;
+}
+.horizontal-track {
+  display: flex; gap: 5vw; white-space: nowrap;
+  will-change: transform; padding: 0 5vw;
+}
+.horizontal-item {
+  flex-shrink: 0;
+  font-family: var(--font);
+  font-size: clamp(55px, 11vw, 160px);
+  font-weight: 300; letter-spacing: -0.05em;
+  color: rgba(255,255,255,0.04);
+  -webkit-text-stroke: 1px rgba(255,255,255,0.12);
+  transition: color 0.35s ease, -webkit-text-stroke 0.35s ease;
+  pointer-events: auto; cursor: default;
+}
+.horizontal-item:hover {
+  color: var(--accent);
+  -webkit-text-stroke-color: var(--accent);
+}
+
+/* ── 7. OUTRO ── */
+.outro {
+  min-height: 100vh;
+  background: linear-gradient(0deg, rgba(6,6,12,0.97) 0%, transparent 30%);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 0 8vw; text-align: center;
+}
+.outro-title {
+  font-family: var(--serif);
+  font-size: clamp(32px, 5.5vw, 72px);
+  font-weight: 400; line-height: 1.15;
+  color: white; overflow: hidden;
+}
+.outro-title .word {
+  display: inline-block;
+  opacity: 0; transform: translateY(100%) rotateX(-30deg);
+}
+.outro-cta {
+  margin-top: 36px;
+  padding: 16px 40px;
+  font-family: var(--font); font-size: 15px; font-weight: 600;
+  background: white; color: var(--bg);
+  border: none; border-radius: 50px;
+  cursor: pointer; pointer-events: auto;
+  opacity: 0; transform: translateY(20px);
+  transition: background 0.3s ease, transform 0.2s ease;
+}
+.outro-cta:hover { background: var(--accent); transform: scale(1.04); }
+
+/* ══════════════════════════════════════
+   RESPONSIVE
+   ══════════════════════════════════════ */
+@media (max-width: 768px) {
+  .nav { padding: 14px 16px; }
+  .hero-section { padding: 0 5vw; }
+  .model-bar { bottom: 12px; }
+  .minimap { display: none; }
+  .info-card { right: 12px; width: 200px; }
+}
